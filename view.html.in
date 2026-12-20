@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AIPricePatterns · Score explorer</title>
+<style>
+body{max-width:940px;margin:6vh auto;padding:0 5%;color:#183456;background:#f5f7fa;font:16px/1.55 system-ui}
+header{letter-spacing:.12em;font-size:13px;font-weight:700;color:#007364}
+h1{font-size:clamp(30px,5vw,46px);line-height:1.1;margin:.6em 0}
+section{background:white;border:1px solid #dce4ea;border-radius:16px;padding:4%;margin:24px 0}
+select{font:inherit;padding:8px;color:inherit;background:white;border:1px solid #aebeca;border-radius:6px;max-width:100%}
+label{display:grid;gap:5px;flex:1;min-width:0}
+.controls{display:flex;gap:14px;flex-wrap:wrap}
+@media(max-width:640px){.controls{display:grid}}
+strong{font-size:32px;display:block;margin-top:24px}
+svg{width:100%;height:245px;display:block;margin-top:20px}
+small,footer{color:#50647e}output{display:block;min-height:3em;font-variant-numeric:tabular-nums}
+</style>
+<header>AIPRICEPATTERNS &nbsp; / &nbsp; RESEARCH PREVIEW</header>
+<h1>When does the model gain ground?</h1>
+<p>Choose a forecast and a control. Each bar shows the control score minus the model score for one UTC day or week. Positive values favor the model.</p>
+<section>
+<div class="controls"><label>Forecast<select id="panel"></select></label><label>Control<select id="control"></select></label></div>
+<strong id="gain"></strong><span id="caption"></span>
+<svg id="plot" viewBox="0 0 900 240" preserveAspectRatio="none" role="img" aria-label="Score differences by date"></svg>
+<div style="display:flex;justify-content:space-between"><small id="first"></small><small id="last"></small></div>
+<label>Inspect a date<input type="range" min="0" value="0" id="cursor"></label>
+<output id="detail" for="cursor"></output>
+</section>
+<footer>Gray ticks mark missing pairs. Percentages compare means over paired dates. Some controls are exploratory. See the notebooks for adjusted bounds and the original comparisons. These scores measure forecast error, not investment returns.</footer>
+<script>
+const panels=__PANELS__;
+const el=id=>document.getElementById(id);
+const panel=el('panel'), control=el('control'), cursor=el('cursor');
+panels.forEach((p,i)=>panel.add(new Option(p.title,i)));
+function choose(){
+  control.replaceChildren();
+  Object.keys(panels[panel.value].scores).slice(1).forEach(k=>control.add(new Option(k.split('_')[0].toUpperCase(),k)));
+  cursor.value=0;
+  render();
+}
+function render(){
+  const {scores,dates,unit}=panels[panel.value], model=Object.values(scores)[0], base=scores[control.value];
+  const delta=base.map((v,i)=>v===null?null:v-model[i]);
+  const paired=delta.filter(v=>v!==null);
+  const sum=a=>a.reduce((x,y)=>x+y,0);
+  const pct=100*sum(paired)/sum(base);
+  const color=v=>v>=0?'#00796b':'#be452f';
+  el('gain').textContent=(pct>=0?'+':'')+pct.toFixed(3)+'%';
+  el('gain').style.color=color(pct);
+  el('caption').textContent=unit+' reduction across '+paired.length+' paired dates out of '+dates.length;
+  const width=900/dates.length, scale=110/Math.max(...paired.map(Math.abs));
+  const i=Number(cursor.value);
+  el('plot').innerHTML='<path d="M0 120H900" stroke="#aebeca"/>'+delta.map((v,j)=>{
+    const h=v===null?5:Math.abs(v)*scale;
+    return `<rect x="${j*width}" y="${v>0?120-h:120}" width="${width-1}" height="${h}" fill="${v===null?'#aebeca':color(v)}"/>`;
+  }).join('')+`<path d="M${(i+.5)*width} 0v240" stroke="#183456" stroke-width="2"/>`;
+  el('first').textContent=dates[0];
+  el('last').textContent=dates.at(-1);
+  cursor.max=dates.length-1;
+  el('detail').textContent=dates[i]+'  ·  '+(delta[i]===null?'No matched pair':
+    'Model '+model[i].toFixed(7)+'   /   Control '+base[i].toFixed(7)+'   /   Gain '+delta[i].toFixed(7));
+}
+panel.onchange=choose;
+control.onchange=cursor.oninput=render;
+choose();
+</script></html>
