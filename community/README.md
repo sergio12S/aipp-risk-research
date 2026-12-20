@@ -5,6 +5,17 @@ Python 3.10+ on platforms supported by Wasmtime. No account, Rust toolchain or m
 The wheel includes a compiled Rust WebAssembly module. It runs locally without network or filesystem imports.
 The Rust source and advanced options and portfolio models remain private.
 
+## Install
+
+In a fresh virtual environment, install [aipp-risk from PyPI](https://pypi.org/project/aipp-risk/).
+
+```sh
+python -m pip install aipp-risk
+aipp-risk --version
+```
+
+For this exact release use `python -m pip install aipp-risk==0.22.0`.
+
 ## Historical returns
 
 Use signed decimal returns in chronological order. For an exact percentile boundary, VaR is the smallest loss included in the upper tail. ES averages exactly the requested tail mass, including a partial observation if necessary.

@@ -13,10 +13,10 @@ Open [the score explorer](index.html) locally in a browser to switch controls an
 Install the compiled research preview in a fresh Python 3.10+ environment.
 
 ```sh
-python -m pip install https://github.com/sergio12S/aipp-risk-research/releases/download/community-v0.22.0/aipp_risk-0.22.0-py3-none-any.whl
+python -m pip install aipp-risk
 ```
 
-[Examples and input conventions](community/README.md) · [Release files and checksums](https://github.com/sergio12S/aipp-risk-research/releases/tag/community-v0.22.0)
+[PyPI](https://pypi.org/project/aipp-risk/) · [Examples and input conventions](community/README.md) · [Release files and checksums](https://github.com/sergio12S/aipp-risk-research/releases/tag/community-v0.22.0)
 
 The SDK computes historical VaR and expected shortfall and compares daily risk forecasts. The notebooks run independently of this package.
 
