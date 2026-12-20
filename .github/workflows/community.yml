@@ -1,0 +1,73 @@
+name: Community SDK
+on:
+  push:
+    branches: [main]
+    tags: ['community-v*']
+  pull_request:
+    paths: ['community/**', '.github/workflows/community.yml']
+permissions:
+  contents: read
+jobs:
+  wheel:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: python -m pip install build twine
+      - run: python -m build --wheel --outdir dist community
+      - run: python -m twine check --strict dist/*.whl
+      - uses: actions/upload-artifact@v4
+        with:
+          name: community
+          path: dist/*.whl
+          if-no-files-found: error
+  smoke:
+    needs: wheel
+    strategy:
+      matrix:
+        include:
+          - {os: ubuntu-latest, python: '3.10'}
+          - {os: windows-latest, python: '3.12'}
+          - {os: macos-latest, python: '3.13'}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: community
+          path: dist
+      - shell: bash
+        run: python -m pip install dist/*.whl
+      - run: python -m unittest discover -s community/tests -v
+      - run: aipp-risk --version
+  release:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/community-v')
+    needs: smoke
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: community
+          path: dist
+      - name: Release the tested wheel
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd dist
+          version=${GITHUB_REF_NAME#community-v}
+          wheel="aipp_risk-$version-py3-none-any.whl"
+          sha256sum "$wheel" > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" "$wheel" SHA256SUMS --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "AI Price Patterns Risk Community $version" \
+            --notes "Research preview for Python 3.10+. Install with: python -m pip install https://github.com/$GITHUB_REPOSITORY/releases/download/$GITHUB_REF_NAME/$wheel"

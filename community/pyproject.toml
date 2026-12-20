@@ -1,0 +1,26 @@
+[build-system]
+requires = ["hatchling>=1.26,<2"]
+build-backend = "hatchling.build"
+
+[project]
+name = "aipp-risk"
+version = "0.22.0"
+description = "AI Price Patterns Community SDK for historical and volatility-scaled tail risk research"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["wasmtime>=36,<52"]
+authors = [{name = "AI Price Patterns"}]
+keywords = ["expected-shortfall", "value-at-risk", "historical-simulation", "volatility"]
+
+[project.urls]
+Repository = "https://github.com/sergio12S/aipp-risk-research"
+Issues = "https://github.com/sergio12S/aipp-risk-research/issues"
+
+[project.scripts]
+aipp-risk = "aipp_risk.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aipp_risk"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/aipp_risk", "/tests", "/README.md", "/pyproject.toml"]
